@@ -79,3 +79,18 @@ def test_removing_a_trip_requires_confirmation_and_updates_totals(page):
     page.reload()
     assert read(page, ".item strong") == ["Pune"]
     assert read(page, ".stats strong") == ["1", "25.25"]
+
+
+def test_trip_order_can_be_changed_without_rewriting_the_itinerary(page):
+    add(page, "Delhi", "12", "2027-05-10", "Booked")
+    add(page, "Pune", "28", "2026-12-31", "Booked")
+    saved = page.evaluate("localStorage.getItem('urbanroute-v1')")
+    for value, expected in [
+        ("soon", ["Pune", "Delhi"]),
+        ("late", ["Delhi", "Pune"]),
+        ("added", ["Delhi", "Pune"]),
+    ]:
+        page.select_option("#order", value)
+        assert read(page, ".item strong") == expected
+        assert page.evaluate("localStorage.getItem('urbanroute-v1')") == saved
+        assert "40.00" in page.inner_text("#stats")
